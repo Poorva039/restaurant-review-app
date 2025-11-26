@@ -141,8 +141,7 @@
             const messageDiv = document.getElementById('message');
 
             try {
-                // FIXED: Use relative path for API calls
-                const response = await fetch('./api/auth/register', {
+                const response = await fetch('/api/auth/register', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -168,8 +167,7 @@
                     }
                 }
             } catch (error) {
-                console.error('Registration error:', error);
-                showMessage('Network error. Please check your connection and try again.', 'error');
+                showMessage('Network error. Please try again.', 'error');
             }
         });
 
