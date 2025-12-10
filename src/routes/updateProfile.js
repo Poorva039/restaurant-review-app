@@ -1,27 +1,25 @@
+// src/routes/updateProfile.js
 const express = require('express');
-const User = require('../models/user');
-const { protect } = require('../middleware/auth'); // your JWT middleware
 const router = express.Router();
+const userController = require('../controllers/userController');
+const { protect } = require('../middleware/auth');
 
-// UPDATE USER PROFILE
-router.put('/update', protect, async (req, res) => {
-  const { username, email } = req.body;
+// GET manage account page
+router.get('/manage', protect, userController.showManageAccount);
 
-  try {
-    const updatedUser = await User.findByIdAndUpdate(
-      req.user.id, 
-      { username, email },
-      { new: true }
-    );
+// POST update profile
+router.post('/manage/update', protect, userController.updateManageAccount);
 
-    res.status(200).json({
-      success: true,
-      message: "Profile updated successfully",
-      user: updatedUser
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
-  }
+// GET change password page (optional)
+router.get('/change-password', protect, (req, res) => {
+  res.render('change-password', { 
+    user: req.user, 
+    message: req.flash('success'), 
+    error: req.flash('error') 
+  });
 });
+
+// POST change password (optional)
+router.post('/change-password', protect, userController.changePassword);
 
 module.exports = router;

@@ -336,451 +336,554 @@
     </div>
 
     <script>
-        let currentUser = null;
-        let currentPage = 1;
-        const usersPerPage = 10;
-        let allUsers = [];
-        let filteredUsers = [];
+    let currentUser = null;
+    let currentPage = 1;
+    const usersPerPage = 10;
+    let allUsers = [];
+    let filteredUsers = [];
 
-        // Check authentication and admin role
-        const token = localStorage.getItem('token');
-        const user = JSON.parse(localStorage.getItem('user'));
+    // Check authentication and admin role
+    const token = localStorage.getItem('token');
+    const user = JSON.parse(localStorage.getItem('user'));
 
-        if (!token || !user) {
-            window.location.href = '/login';
-        } else if (user.role !== 'admin') {
-            window.location.href = '/dashboard';
-        } else {
-            currentUser = user;
-            loadUsers();
-            loadStats();
-        }
+    if (!token || !user) {
+        window.location.href = '/login';
+    } else if (user.role !== 'admin') {
+        window.location.href = '/dashboard';
+    } else {
+        currentUser = user;
+        loadUsers();
+        loadStats();
+    }
 
-        async function loadUsers(page = 1) {
-            try {
-                // In a real app, this would be an API call to get users
-                // For now, we'll simulate with sample data
-                await simulateAPICall();
-                
-                // Sample users data
-                allUsers = [
-                    {
-                        _id: '1',
-                        username: 'admin',
-                        email: 'admin@example.com',
-                        role: 'admin',
-                        status: 'active',
-                        createdAt: '2024-01-01',
-                        reviewCount: 45
-                    },
-                    {
-                        _id: '2',
-                        username: 'shirish1234',
-                        email: 'shirishpatel1516@gmail.com',
-                        role: 'user',
-                        status: 'active',
-                        createdAt: '2025-12-03',
-                        reviewCount: 1
-                    }
+    async function loadUsers(page = 1) {
+        try {
+            showMessage('Loading users...', 'success');
+            
+            // API call to get real users from backend
+            const response = await fetch('/admin/manage-accounts/api', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
 
-                ];
+            if (!response.ok) {
+                throw new Error(`Failed to fetch users: ${response.status}`);
+            }
+
+            const data = await response.json();
+            
+            if (data.success) {
+                // Transform data to match expected structure
+                allUsers = data.users.map(user => ({
+                    _id: user._id,
+                    username: user.name || user.username,
+                    email: user.email,
+                    role: user.role,
+                    status: 'active', // You can add status field to your user model
+                    createdAt: user.createdAt,
+                    reviewCount: user.reviewCount || 0,
+                    phone: user.phone || '',
+                    address: user.address || ''
+                }));
 
                 filteredUsers = [...allUsers];
                 renderUsers(page);
-            } catch (error) {
-                showMessage('Error loading users: ' + error.message, 'error');
+                showMessage(`Loaded ${allUsers.length} users successfully`, 'success');
+            } else {
+                throw new Error(data.error || 'Failed to load users');
             }
-        }
-
-        function renderUsers(page = 1) {
-            const startIndex = (page - 1) * usersPerPage;
-            const endIndex = startIndex + usersPerPage;
-            const usersToShow = filteredUsers.slice(startIndex, endIndex);
-            const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
-
-            const container = document.getElementById('usersTableContainer');
             
-            if (filteredUsers.length === 0) {
-                container.innerHTML = `
-                    <div class="empty-state">
-                        <h3>No users found</h3>
-                        <p>Try adjusting your search or filters</p>
-                    </div>
-                `;
-                document.getElementById('pagination').innerHTML = '';
-                return;
-            }
+        } catch (error) {
+            console.error('Error loading users:', error);
+            showMessage('Error loading users: ' + error.message, 'error');
+        }
+    }
 
+    function renderUsers(page = 1) {
+        const startIndex = (page - 1) * usersPerPage;
+        const endIndex = startIndex + usersPerPage;
+        const usersToShow = filteredUsers.slice(startIndex, endIndex);
+        const totalPages = Math.ceil(filteredUsers.length / usersPerPage);
+
+        const container = document.getElementById('usersTableContainer');
+        
+        if (filteredUsers.length === 0) {
             container.innerHTML = `
-                <table class="users-table">
-                    <thead>
+                <div class="empty-state">
+                    <h3>No users found</h3>
+                    <p>Try adjusting your search or filters</p>
+                </div>
+            `;
+            document.getElementById('pagination').innerHTML = '';
+            return;
+        }
+
+        container.innerHTML = `
+            <table class="users-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Joined</th>
+                        <th>Reviews</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${usersToShow.map(user => `
                         <tr>
-                            <th>User</th>
-                            <th>Email</th>
-                            <th>Role</th>
-                            <th>Status</th>
-                            <th>Joined</th>
-                            <th>Reviews</th>
-                            <th>Actions</th>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 10px;">
+                                    <div class="user-avatar">${user.username.charAt(0).toUpperCase()}</div>
+                                    <div>
+                                        <div style="font-weight: bold;">${user.username}</div>
+                                        <div style="font-size: 0.8rem; color: #6c757d;">ID: ${user._id}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>${user.email}</td>
+                            <td>
+                                <span class="role-badge role-${user.role}">
+                                    ${user.role.toUpperCase()}
+                                </span>
+                            </td>
+                            <td class="status-${user.status}">
+                                ${user.status === 'active' ? '✓ Active' : '✗ Inactive'}
+                            </td>
+                            <td>${new Date(user.createdAt).toLocaleDateString()}</td>
+                            <td>${user.reviewCount}</td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn btn-small" onclick="viewUser('${user._id}')">View</button>
+                                    <button class="btn btn-warning btn-small" onclick="editUser('${user._id}')">Edit</button>
+                                    <button class="btn btn-danger btn-small" onclick="deleteUser('${user._id}')" ${user._id === currentUser.id ? 'disabled' : ''}>Delete</button>
+                                </div>
+                            </td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        ${usersToShow.map(user => `
-                            <tr>
-                                <td>
-                                    <div style="display: flex; align-items: center; gap: 10px;">
-                                        <div class="user-avatar">${user.username.charAt(0).toUpperCase()}</div>
-                                        <div>
-                                            <div style="font-weight: bold;">${user.username}</div>
-                                            <div style="font-size: 0.8rem; color: #6c757d;">ID: ${user._id}</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>${user.email}</td>
-                                <td>
-                                    <span class="role-badge role-${user.role}">
-                                        ${user.role.toUpperCase()}
-                                    </span>
-                                </td>
-                                <td class="status-${user.status}">
-                                    ${user.status === 'active' ? '✓ Active' : '✗ Inactive'}
-                                </td>
-                                <td>${new Date(user.createdAt).toLocaleDateString()}</td>
-                                <td>${user.reviewCount}</td>
-                                <td>
-                                    <div class="action-buttons">
-                                        <button class="btn btn-small" onclick="viewUser('${user._id}')">View</button>
-                                        <button class="btn btn-warning btn-small" onclick="editUser('${user._id}')">Edit</button>
-                                        <button class="btn btn-danger btn-small" onclick="deleteUser('${user._id}')" ${user._id === currentUser.id ? 'disabled' : ''}>Delete</button>
-                                    </div>
-                                </td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
 
-            renderPagination(totalPages, page);
+        renderPagination(totalPages, page);
+    }
+
+    function renderPagination(totalPages, currentPage) {
+        const pagination = document.getElementById('pagination');
+        
+        if (totalPages <= 1) {
+            pagination.innerHTML = '';
+            return;
         }
 
-        function renderPagination(totalPages, currentPage) {
-            const pagination = document.getElementById('pagination');
-            
-            if (totalPages <= 1) {
-                pagination.innerHTML = '';
-                return;
-            }
-
-            let paginationHTML = '';
-            
-            if (currentPage > 1) {
-                paginationHTML += `<button class="pagination-btn" onclick="changePage(${currentPage - 1})">Previous</button>`;
-            }
-            
-            const startPage = Math.max(1, currentPage - 2);
-            const endPage = Math.min(totalPages, currentPage + 2);
-            
-            for (let i = startPage; i <= endPage; i++) {
-                paginationHTML += `
-                    <button class="pagination-btn ${i === currentPage ? 'active' : ''}" 
-                            onclick="changePage(${i})">
-                        ${i}
-                    </button>
-                `;
-            }
-            
-            if (currentPage < totalPages) {
-                paginationHTML += `<button class="pagination-btn" onclick="changePage(${currentPage + 1})">Next</button>`;
-            }
-            
-            pagination.innerHTML = paginationHTML;
+        let paginationHTML = '';
+        
+        if (currentPage > 1) {
+            paginationHTML += `<button class="pagination-btn" onclick="changePage(${currentPage - 1})">Previous</button>`;
         }
-
-        function changePage(page) {
-            currentPage = page;
-            renderUsers(page);
-        }
-
-        function searchUsers() {
-            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            filterUsers(searchTerm);
-        }
-
-        function filterUsers(searchTerm = null) {
-            if (!searchTerm) {
-                searchTerm = document.getElementById('searchInput').value.toLowerCase();
-            }
-            const roleFilter = document.getElementById('roleFilter').value;
-            const statusFilter = document.getElementById('statusFilter').value;
-
-            filteredUsers = allUsers.filter(user => {
-                const matchesSearch = !searchTerm || 
-                    user.username.toLowerCase().includes(searchTerm) ||
-                    user.email.toLowerCase().includes(searchTerm) ||
-                    user.role.toLowerCase().includes(searchTerm);
-                
-                const matchesRole = !roleFilter || user.role === roleFilter;
-                const matchesStatus = !statusFilter || user.status === statusFilter;
-                
-                return matchesSearch && matchesRole && matchesStatus;
-            });
-
-            currentPage = 1;
-            renderUsers(1);
-        }
-
-        async function loadStats() {
-            const statsGrid = document.getElementById('statsGrid');
-            
-            // Simulate API call
-            await simulateAPICall();
-            
-            statsGrid.innerHTML = `
-                <div class="stat-card">
-                    <div class="stat-number">${allUsers.length}</div>
-                    <div class="stat-label">Total Users</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">${allUsers.filter(u => u.role === 'admin').length}</div>
-                    <div class="stat-label">Admins</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">${allUsers.filter(u => u.status === 'active').length}</div>
-                    <div class="stat-label">Active Users</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-number">${allUsers.reduce((sum, user) => sum + user.reviewCount, 0)}</div>
-                    <div class="stat-label">Total Reviews</div>
-                </div>
+        
+        const startPage = Math.max(1, currentPage - 2);
+        const endPage = Math.min(totalPages, currentPage + 2);
+        
+        for (let i = startPage; i <= endPage; i++) {
+            paginationHTML += `
+                <button class="pagination-btn ${i === currentPage ? 'active' : ''}" 
+                        onclick="changePage(${i})">
+                    ${i}
+                </button>
             `;
         }
+        
+        if (currentPage < totalPages) {
+            paginationHTML += `<button class="pagination-btn" onclick="changePage(${currentPage + 1})">Next</button>`;
+        }
+        
+        pagination.innerHTML = paginationHTML;
+    }
 
-        function viewUser(userId) {
-            const user = allUsers.find(u => u._id === userId);
-            if (!user) return;
+    function changePage(page) {
+        currentPage = page;
+        renderUsers(page);
+    }
 
-            document.getElementById('modalTitle').textContent = 'User Details';
-            document.getElementById('modalContent').innerHTML = `
-                <div style="text-align: center; margin-bottom: 30px;">
-                    <div class="user-avatar" style="width: 80px; height: 80px; margin: 0 auto 15px;">
-                        ${user.username.charAt(0).toUpperCase()}
-                    </div>
-                    <h3>${user.username}</h3>
-                    <p style="color: #6c757d;">${user.email}</p>
+    function searchUsers() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        filterUsers(searchTerm);
+    }
+
+    function filterUsers(searchTerm = null) {
+        if (!searchTerm) {
+            searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        }
+        const roleFilter = document.getElementById('roleFilter').value;
+        const statusFilter = document.getElementById('statusFilter').value;
+
+        filteredUsers = allUsers.filter(user => {
+            const matchesSearch = !searchTerm || 
+                user.username.toLowerCase().includes(searchTerm) ||
+                user.email.toLowerCase().includes(searchTerm) ||
+                user.role.toLowerCase().includes(searchTerm);
+            
+            const matchesRole = !roleFilter || user.role === roleFilter;
+            const matchesStatus = !statusFilter || user.status === statusFilter;
+            
+            return matchesSearch && matchesRole && matchesStatus;
+        });
+
+        currentPage = 1;
+        renderUsers(1);
+    }
+
+    async function loadStats() {
+        const statsGrid = document.getElementById('statsGrid');
+        
+        // Calculate stats from real data
+        const totalUsers = allUsers.length;
+        const adminCount = allUsers.filter(u => u.role === 'admin').length;
+        const activeCount = allUsers.filter(u => u.status === 'active').length;
+        const totalReviews = allUsers.reduce((sum, user) => sum + user.reviewCount, 0);
+        
+        statsGrid.innerHTML = `
+            <div class="stat-card">
+                <div class="stat-number">${totalUsers}</div>
+                <div class="stat-label">Total Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">${adminCount}</div>
+                <div class="stat-label">Admins</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">${activeCount}</div>
+                <div class="stat-label">Active Users</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">${totalReviews}</div>
+                <div class="stat-label">Total Reviews</div>
+            </div>
+        `;
+    }
+
+    function viewUser(userId) {
+        const user = allUsers.find(u => u._id === userId);
+        if (!user) return;
+
+        document.getElementById('modalTitle').textContent = 'User Details';
+        document.getElementById('modalContent').innerHTML = `
+            <div style="text-align: center; margin-bottom: 30px;">
+                <div class="user-avatar" style="width: 80px; height: 80px; margin: 0 auto 15px;">
+                    ${user.username.charAt(0).toUpperCase()}
+                </div>
+                <h3>${user.username}</h3>
+                <p style="color: #6c757d;">${user.email}</p>
+            </div>
+
+            <div class="form-group">
+                <label>User ID</label>
+                <input type="text" value="${user._id}" readonly>
+            </div>
+
+            <div class="form-group">
+                <label>Role</label>
+                <input type="text" value="${user.role}" readonly>
+            </div>
+
+            <div class="form-group">
+                <label>Status</label>
+                <input type="text" value="${user.status}" readonly>
+            </div>
+
+            <div class="form-group">
+                <label>Joined On</label>
+                <input type="text" value="${new Date(user.createdAt).toLocaleDateString()}" readonly>
+            </div>
+
+            <div class="form-group">
+                <label>Reviews Posted</label>
+                <input type="text" value="${user.reviewCount} reviews" readonly>
+            </div>
+
+            ${user.phone ? `
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" value="${user.phone}" readonly>
+            </div>
+            ` : ''}
+
+            ${user.address ? `
+            <div class="form-group">
+                <label>Address</label>
+                <textarea readonly style="width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; background-color: #f8f9fa;">${user.address}</textarea>
+            </div>
+            ` : ''}
+
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+                <button class="btn" onclick="editUser('${user._id}')">Edit User</button>
+            </div>
+        `;
+
+        openModal();
+    }
+
+    function editUser(userId) {
+        const user = allUsers.find(u => u._id === userId);
+        if (!user) return;
+
+        document.getElementById('modalTitle').textContent = 'Edit User';
+        document.getElementById('modalContent').innerHTML = `
+            <form id="editUserForm" onsubmit="saveUserChanges('${user._id}'); return false;">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="editName" value="${user.username}" required>
                 </div>
 
                 <div class="form-group">
-                    <label>User ID</label>
-                    <input type="text" value="${user._id}" readonly>
+                    <label>Email</label>
+                    <input type="email" id="editEmail" value="${user.email}" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" id="editPhone" value="${user.phone || ''}">
+                </div>
+
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea id="editAddress" style="width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; resize: vertical;">${user.address || ''}</textarea>
                 </div>
 
                 <div class="form-group">
                     <label>Role</label>
-                    <input type="text" value="${user.role}" readonly>
+                    <select id="editRole" required>
+                        <option value="user" ${user.role === 'user' ? 'selected' : ''}>User</option>
+                        <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
+                    </select>
                 </div>
 
                 <div class="form-group">
                     <label>Status</label>
-                    <input type="text" value="${user.status}" readonly>
-                </div>
-
-                <div class="form-group">
-                    <label>Joined On</label>
-                    <input type="text" value="${new Date(user.createdAt).toLocaleDateString()}" readonly>
-                </div>
-
-                <div class="form-group">
-                    <label>Reviews Posted</label>
-                    <input type="text" value="${user.reviewCount} reviews" readonly>
+                    <select id="editStatus" required>
+                        <option value="active" ${user.status === 'active' ? 'selected' : ''}>Active</option>
+                        <option value="inactive" ${user.status === 'inactive' ? 'selected' : ''}>Inactive</option>
+                    </select>
                 </div>
 
                 <div class="modal-actions">
-                    <button class="btn btn-secondary" onclick="closeModal()">Close</button>
-                    <button class="btn" onclick="editUser('${user._id}')">Edit User</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-success">Save Changes</button>
                 </div>
-            `;
+            </form>
+        `;
 
-            openModal();
-        }
+        openModal();
+    }
 
-        function editUser(userId) {
-            const user = allUsers.find(u => u._id === userId);
-            if (!user) return;
+    async function saveUserChanges(userId) {
+        try {
+            showMessage('Saving changes...', 'success');
+            
+            const formData = {
+                name: document.getElementById('editName').value,
+                email: document.getElementById('editEmail').value,
+                role: document.getElementById('editRole').value,
+                phone: document.getElementById('editPhone').value,
+                address: document.getElementById('editAddress').value
+            };
 
-            document.getElementById('modalTitle').textContent = 'Edit User';
-            document.getElementById('modalContent').innerHTML = `
-                <form id="editUserForm" onsubmit="saveUserChanges('${user._id}'); return false;">
-                    <div class="form-group">
-                        <label>Username</label>
-                        <input type="text" id="editUsername" value="${user.username}" required>
-                    </div>
+            const response = await fetch(`/admin/manage-accounts/${userId}/update`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(formData)
+            });
 
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" id="editEmail" value="${user.email}" required>
-                    </div>
+            const data = await response.json();
 
-                    <div class="form-group">
-                        <label>Role</label>
-                        <select id="editRole" required>
-                            <option value="user" ${user.role === 'user' ? 'selected' : ''}>User</option>
-                            <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Admin</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Status</label>
-                        <select id="editStatus" required>
-                            <option value="active" ${user.status === 'active' ? 'selected' : ''}>Active</option>
-                            <option value="inactive" ${user.status === 'inactive' ? 'selected' : ''}>Inactive</option>
-                        </select>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                        <button type="submit" class="btn btn-success">Save Changes</button>
-                    </div>
-                </form>
-            `;
-
-            openModal();
-        }
-
-        async function saveUserChanges(userId) {
-            try {
-                showMessage('Saving changes...', 'success');
-                
-                // Simulate API call
-                await simulateAPICall();
-                
+            if (data.success) {
                 showMessage('User updated successfully!', 'success');
                 setTimeout(() => {
                     closeModal();
                     loadUsers(currentPage);
                 }, 1500);
-                
-            } catch (error) {
-                showMessage('Error saving changes: ' + error.message, 'error');
+            } else {
+                throw new Error(data.error || 'Failed to update user');
             }
-        }
-
-        function deleteUser(userId) {
-            if (userId === currentUser.id) {
-                showMessage('You cannot delete your own account!', 'error');
-                return;
-            }
-
-            if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
-                return;
-            }
-
-            // Simulate deletion
-            allUsers = allUsers.filter(user => user._id !== userId);
-            filteredUsers = filteredUsers.filter(user => user._id !== userId);
             
-            showMessage('User deleted successfully!', 'success');
-            renderUsers(currentPage);
-            loadStats();
+        } catch (error) {
+            console.error('Error saving changes:', error);
+            showMessage('Error saving changes: ' + error.message, 'error');
+        }
+    }
+
+    async function deleteUser(userId) {
+        if (userId === currentUser.id) {
+            showMessage('You cannot delete your own account!', 'error');
+            return;
         }
 
-        function createNewUser() {
-            document.getElementById('modalTitle').textContent = 'Create New User';
-            document.getElementById('modalContent').innerHTML = `
-                <form id="createUserForm" onsubmit="saveNewUser(); return false;">
-                    <div class="form-group">
-                        <label>Username</label>
-                        <input type="text" id="newUsername" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input type="email" id="newEmail" required>
-                    </div>
-
-                    <div class="form-group">
-                        <label>Password</label>
-                        <input type="password" id="newPassword" required minlength="6">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Confirm Password</label>
-                        <input type="password" id="confirmPassword" required minlength="6">
-                    </div>
-
-                    <div class="form-group">
-                        <label>Role</label>
-                        <select id="newRole" required>
-                            <option value="user">User</option>
-                            <option value="admin">Admin</option>
-                        </select>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
-                        <button type="submit" class="btn btn-success">Create User</button>
-                    </div>
-                </form>
-            `;
-
-            openModal();
+        if (!confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
+            return;
         }
 
-        async function saveNewUser() {
-            const password = document.getElementById('newPassword').value;
-            const confirmPassword = document.getElementById('confirmPassword').value;
+        try {
+            showMessage('Deleting user...', 'success');
             
-            if (password !== confirmPassword) {
-                showMessage('Passwords do not match!', 'error');
-                return;
-            }
+            const response = await fetch(`/admin/manage-accounts/${userId}/delete`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
 
-            try {
-                showMessage('Creating user...', 'success');
-                
-                // Simulate API call
-                await simulateAPICall();
-                
+            const data = await response.json();
+
+            if (data.success) {
+                showMessage('User deleted successfully!', 'success');
+                loadUsers(currentPage);
+                loadStats();
+            } else {
+                throw new Error(data.error || 'Failed to delete user');
+            }
+            
+        } catch (error) {
+            console.error('Error deleting user:', error);
+            showMessage('Error deleting user: ' + error.message, 'error');
+        }
+    }
+
+    function createNewUser() {
+        document.getElementById('modalTitle').textContent = 'Create New User';
+        document.getElementById('modalContent').innerHTML = `
+            <form id="createUserForm" onsubmit="saveNewUser(); return false;">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="newName" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="newEmail" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="newPassword" required minlength="6">
+                </div>
+
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="confirmPassword" required minlength="6">
+                </div>
+
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="text" id="newPhone">
+                </div>
+
+                <div class="form-group">
+                    <label>Address</label>
+                    <textarea id="newAddress" style="width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; resize: vertical;"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="newRole" required>
+                        <option value="user">User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button type="submit" class="btn btn-success">Create User</button>
+                </div>
+            </form>
+        `;
+
+        openModal();
+    }
+
+    async function saveNewUser() {
+        const password = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        
+        if (password !== confirmPassword) {
+            showMessage('Passwords do not match!', 'error');
+            return;
+        }
+
+        try {
+            showMessage('Creating user...', 'success');
+            
+            const formData = {
+                name: document.getElementById('newName').value,
+                email: document.getElementById('newEmail').value,
+                password: password,
+                role: document.getElementById('newRole').value,
+                phone: document.getElementById('newPhone').value,
+                address: document.getElementById('newAddress').value
+            };
+
+            const response = await fetch('/admin/manage-accounts/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify(formData)
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
                 showMessage('User created successfully!', 'success');
                 setTimeout(() => {
                     closeModal();
                     loadUsers();
                 }, 1500);
-                
-            } catch (error) {
-                showMessage('Error creating user: ' + error.message, 'error');
+            } else {
+                throw new Error(data.error || 'Failed to create user');
             }
-        }
-
-        function openModal() {
-            document.getElementById('userModal').style.display = 'flex';
-        }
-
-        function closeModal() {
-            document.getElementById('userModal').style.display = 'none';
-        }
-
-        function showMessage(text, type) {
-            const messageDiv = document.getElementById('message');
-            messageDiv.textContent = text;
-            messageDiv.className = `message message-${type}`;
-            messageDiv.style.display = 'block';
             
-            setTimeout(() => {
-                messageDiv.style.display = 'none';
-            }, 5000);
+        } catch (error) {
+            console.error('Error creating user:', error);
+            showMessage('Error creating user: ' + error.message, 'error');
         }
+    }
 
-        function simulateAPICall() {
-            return new Promise(resolve => setTimeout(resolve, 500));
-        }
+    function openModal() {
+        document.getElementById('userModal').style.display = 'flex';
+    }
 
-        // Close modal when clicking outside
-        window.onclick = function(event) {
-            const modal = document.getElementById('userModal');
-            if (event.target === modal) {
-                closeModal();
-            }
+    function closeModal() {
+        document.getElementById('userModal').style.display = 'none';
+    }
+
+    function showMessage(text, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.textContent = text;
+        messageDiv.className = `message message-${type}`;
+        messageDiv.style.display = 'block';
+        
+        setTimeout(() => {
+            messageDiv.style.display = 'none';
+        }, 5000);
+    }
+
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        const modal = document.getElementById('userModal');
+        if (event.target === modal) {
+            closeModal();
         }
-    </script>
+    }
+</script>
 </body>
 </html>

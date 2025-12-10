@@ -96,6 +96,8 @@
         .back-btn {
             background: #6c757d;
             margin-bottom: 20px;
+            width: auto;
+            padding: 10px 20px;
         }
         .back-btn:hover {
             background: #545b62;
@@ -106,20 +108,20 @@
     <div class="container">
         <button class="back-btn" onclick="window.location.href='/'">← Back to Home</button>
         
-        <h1> Register</h1>
+        <h1>Register</h1>
         
         <form id="registerForm">
             <div class="form-group">
                 <label for="username">Username:</label>
-                <input type="text" id="username" required placeholder="Choose a username" minlength="3">
+                <input type="text" id="username" name="username" required placeholder="Choose a username" minlength="3">
             </div>
             <div class="form-group">
                 <label for="email">Email:</label>
-                <input type="email" id="email" required placeholder="Enter your email">
+                <input type="email" id="email" name="email" required placeholder="Enter your email">
             </div>
             <div class="form-group">
                 <label for="password">Password:</label>
-                <input type="password" id="password" required placeholder="Choose a password (min. 6 characters)" minlength="6">
+                <input type="password" id="password" name="password" required placeholder="Choose a password (min. 6 characters)" minlength="6">
             </div>
             <button type="submit">Create Account</button>
         </form>
@@ -133,49 +135,84 @@
 
     <script>
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const username = document.getElementById('username').value;
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const messageDiv = document.getElementById('message');
+    e.preventDefault();
+    
+    const username = document.getElementById('username').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const messageDiv = document.getElementById('message');
 
-            try {
-                const response = await fetch('/api/auth/register', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ username, email, password })
-                });
+    // Basic client-side validation
+    if (!username || username.length < 3) {
+        showMessage('Username must be at least 3 characters', 'error');
+        return;
+    }
+    
+    if (!email || !isValidEmail(email)) {
+        showMessage('Please enter a valid email', 'error');
+        return;
+    }
+    
+    if (!password || password.length < 6) {
+        showMessage('Password must be at least 6 characters', 'error');
+        return;
+    }
 
-                const data = await response.json();
-
-                if (data.success) {
-                    showMessage('Registration successful! Redirecting to login...', 'success');
-                    document.getElementById('registerForm').reset();
-                    
-                    // Redirect to login after 3 seconds
-                    setTimeout(() => {
-                        window.location.href = '/login';
-                    }, 3000);
-                } else {
-                    if (data.errors) {
-                        showMessage(data.errors.map(error => error.msg).join(', '), 'error');
-                    } else {
-                        showMessage(data.message || 'Registration failed. Please try again.', 'error');
-                    }
-                }
-            } catch (error) {
-                showMessage('Network error. Please try again.', 'error');
-            }
+    try {
+        // Try the API endpoint first (this is what your form is trying)
+        const response = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ username, email, password })
         });
+
+        const data = await response.json();
+
+        if (data.success) {
+            showMessage('Registration successful! Redirecting to dashboard...', 'success');
+            document.getElementById('registerForm').reset();
+            
+            // Store token if provided
+            if (data.token) {
+                localStorage.setItem('token', data.token);
+                document.cookie = `token=${data.token}; path=/; max-age=${30 * 24 * 60 * 60}`;
+            }
+            
+            // Redirect to dashboard
+            setTimeout(() => {
+                window.location.href = '/dashboard';
+            }, 2000);
+        } else {
+            if (data.errors) {
+                const errorMessages = data.errors.map(error => error.msg).join(', ');
+                showMessage(errorMessages, 'error');
+            } else {
+                showMessage(data.message || 'Registration failed. Please try again.', 'error');
+            }
+        }
+    } catch (error) {
+        console.error('Registration error:', error);
+        showMessage('Network error. Please try again.', 'error');
+    }
+});
 
         function showMessage(text, type) {
             const messageDiv = document.getElementById('message');
             messageDiv.textContent = text;
             messageDiv.className = 'message ' + type;
             messageDiv.style.display = 'block';
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function isValidEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
         }
 
         // Check if user is already logged in

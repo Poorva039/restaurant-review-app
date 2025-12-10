@@ -5,16 +5,20 @@ const dotenv = require('dotenv');
 const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
 const path = require('path');
+const flash = require('connect-flash');
+const session = require('express-session');
+const bcrypt = require('bcryptjs');
 
 dotenv.config();
 
 const User = require('./src/models/user');
+const Review = require('./src/models/Review');
 
 // Route files
-const auth = require('./src/routes/auth');
+const authRoutes = require('./src/routes/auth');
+const userRoutes = require('./src/routes/user');
 const reviewRoutes = require('./src/routes/reviewRoutes');
 const dashboardRoutes = require('./src/routes/dashboard');
-const Review = require('./src/models/Review');
 const uploadRoutes = require('./src/routes/upload');
 
 const app = express();
@@ -26,13 +30,34 @@ app.use(express.urlencoded({ extended: true }));
 // Cookie parser middleware
 app.use(cookieParser());
 
+// Session middleware
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'your-secret-key',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { 
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+  }
+}));
+
+// Flash middleware
+app.use(flash());
+
 // Set view engine with correct path
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// CORS (optional) - uncomment if frontend separate domain
-// const cors = require('cors');
-// app.use(cors({ origin: true, credentials: true }));
+// Make flash messages and user available in all templates
+app.use((req, res, next) => {
+  res.locals.message = req.flash('success');
+  res.locals.error = req.flash('error');
+  res.locals.currentUser = req.user || null;
+  next();
+});
+
+// Serve static files (CSS, JS, images) from public directory if exists
+app.use(express.static(path.join(__dirname, 'public')));
 
 /**
  * MongoDB connect helper for serverless environments:
@@ -48,16 +73,12 @@ async function connectToDatabase() {
     throw new Error('MONGODB_URI environment variable not set');
   }
 
-  // use mongoose.connect which returns a promise
   global._mongoClientPromise = mongoose.connect(mongoUri, {
     // options (mongoose 6+ has sensible defaults)
-    // useNewUrlParser: true,
-    // useUnifiedTopology: true,
   }).then((conn) => {
     console.log('MongoDB Connected Successfully');
     return conn;
   }).catch(err => {
-    // clear cached promise on failure
     global._mongoClientPromise = null;
     throw err;
   });
@@ -77,13 +98,17 @@ const createInitialAdmin = async () => {
 
     const adminExists = await User.findOne({ role: 'admin' });
     if (!adminExists) {
+      // Hash the password before saving
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD, salt);
+      
       const adminUser = await User.create({
-        username: process.env.ADMIN_USERNAME,
+        name: process.env.ADMIN_USERNAME,
         email: process.env.ADMIN_EMAIL || `${process.env.ADMIN_USERNAME}@example.com`,
-        password: process.env.ADMIN_PASSWORD,
+        password: hashedPassword,
         role: 'admin'
       });
-      console.log('Initial admin user created:', adminUser.username);
+      console.log('Initial admin user created:', adminUser.name);
     } else {
       console.log('Admin user already exists');
     }
@@ -97,16 +122,34 @@ connectToDatabase()
   .then(() => createInitialAdmin())
   .catch(err => console.error('MongoDB connection error:', err.message));
 
-// Mount routers (API routes)
-app.use('/api/auth', auth);
+// =================================================================
+// MOUNT ALL ROUTES HERE
+// =================================================================
+
+// Mount auth routes at BOTH /auth AND /api/auth to support both frontend and API calls
+app.use('/auth', authRoutes);
+app.use('/api/auth', authRoutes);  // This fixes the "Route not found" error
+
+// Mount other API routes
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/uploads', uploadRoutes);
 
-// Basic route
+// Mount user routes
+app.use('/', userRoutes);  // This handles routes like /account/manage
+
+// =================================================================
+// BASIC ROUTES
+// =================================================================
+
+// Home route
 app.get('/', (req, res) => {
   res.render('home');
 });
+
+// Login & register pages
+app.get('/login', (req, res) => res.render('login'));
+app.get('/register', (req, res) => res.render('register'));
 
 // Authentication middleware used by server-rendered pages
 const authenticatePage = async (req, res, next) => {
@@ -134,6 +177,265 @@ const authenticatePage = async (req, res, next) => {
   }
 };
 
+// Admin middleware
+const ensureAdmin = (req, res, next) => {
+  if (req.user && req.user.role === 'admin') return next();
+  req.flash('error', 'Admin access required');
+  return res.redirect('/login');
+};
+
+// =================================================================
+// ADMIN USER MANAGEMENT ROUTES (INLINE - Use these if router has issues)
+// =================================================================
+
+// API endpoint to get all users (for AJAX calls)
+app.get('/admin/manage-accounts/api', authenticatePage, ensureAdmin, async (req, res) => {
+  try {
+    // Get all users from database
+    const users = await User.find({}).lean();
+    
+    // Get review counts for each user
+    const usersWithStats = await Promise.all(users.map(async (user) => {
+      const reviewCount = await Review.countDocuments({ user_id: user._id });
+      return {
+        ...user,
+        reviewCount
+      };
+    }));
+    
+    res.json({ 
+      success: true, 
+      users: usersWithStats 
+    });
+    
+  } catch (err) {
+    console.error('Error fetching users:', err);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Could not fetch users' 
+    });
+  }
+});
+
+// Render manage accounts page
+app.get('/admin/manage-accounts', authenticatePage, ensureAdmin, async (req, res) => {
+  try {
+    const users = await User.find({}).lean();
+    
+    // Get review counts for each user
+    const usersWithStats = await Promise.all(users.map(async (user) => {
+      const reviewCount = await Review.countDocuments({ user_id: user._id });
+      return {
+        ...user,
+        reviewCount
+      };
+    }));
+    
+    res.render('manage-accounts', { 
+      users: usersWithStats, 
+      message: req.flash('success'), 
+      error: req.flash('error') 
+    });
+  } catch (err) {
+    console.error('Error fetching users:', err);
+    req.flash('error', 'Could not fetch users');
+    res.redirect('/dashboard');
+  }
+});
+
+// API endpoint to update user
+app.post('/admin/manage-accounts/:id/update', authenticatePage, ensureAdmin, async (req, res) => {
+  try {
+    const { name, email, role, phone, address } = req.body;
+    const userId = req.params.id;
+
+    // Prevent removing admin role from yourself
+    if (req.user && req.user._id.toString() === userId && role !== 'admin') {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Cannot remove admin role from yourself' 
+      });
+    }
+
+    // Check if email already exists for another user
+    const existingUser = await User.findOne({ 
+      email: email.toLowerCase(), 
+      _id: { $ne: userId } 
+    });
+
+    if (existingUser) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'Email is already registered with another account' 
+      });
+    }
+
+    // Update user
+    const updatedUser = await User.findByIdAndUpdate(
+      userId, 
+      { 
+        name, 
+        email: email.toLowerCase(), 
+        role, 
+        phone, 
+        address 
+      }, 
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedUser) {
+      return res.status(404).json({ 
+        success: false, 
+        error: 'User not found' 
+      });
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'User updated successfully',
+      user: updatedUser 
+    });
+    
+  } catch (err) {
+    console.error('Update error:', err);
+    
+    let errorMessage = 'Failed to update user';
+    if (err.name === 'ValidationError') {
+      errorMessage = Object.values(err.errors).map(val => val.message).join(', ');
+    } else if (err.code === 11000) {
+      errorMessage = 'Email already exists';
+    }
+    
+    res.status(500).json({ 
+      success: false, 
+      error: errorMessage 
+    });
+  }
+});
+
+// API endpoint to delete user
+app.post('/admin/manage-accounts/:id/delete', authenticatePage, ensureAdmin, async (req, res) => {
+  try {
+    const userId = req.params.id;
+
+    // Prevent deleting own account
+    if (req.user && req.user._id.toString() === userId) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'You cannot delete your own account' 
+      });
+    }
+
+    // Delete user's reviews first
+    await Review.deleteMany({ user_id: userId });
+
+    // Delete user
+    const deletedUser = await User.findByIdAndDelete(userId);
+    
+    if (!deletedUser) {
+      return res.status(404).json({ 
+        success: false, 
+        error: 'User not found' 
+      });
+    }
+
+    res.json({ 
+      success: true, 
+      message: 'User deleted successfully' 
+    });
+    
+  } catch (err) {
+    console.error('Delete error:', err);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to delete user' 
+    });
+  }
+});
+
+// API endpoint to create new user
+app.post('/admin/manage-accounts/create', authenticatePage, ensureAdmin, async (req, res) => {
+  try {
+    const { name, email, password, role, phone, address } = req.body;
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      return res.status(400).json({ 
+        success: false, 
+        error: 'User with this email already exists' 
+      });
+    }
+
+    // Hash password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Create new user
+    const newUser = new User({
+      name,
+      email: email.toLowerCase(),
+      password: hashedPassword,
+      role: role || 'user',
+      phone,
+      address
+    });
+
+    await newUser.save();
+
+    res.json({ 
+      success: true, 
+      message: 'User created successfully',
+      user: newUser 
+    });
+    
+  } catch (err) {
+    console.error('Create user error:', err);
+    
+    let errorMessage = 'Failed to create user';
+    if (err.name === 'ValidationError') {
+      errorMessage = Object.values(err.errors).map(val => val.message).join(', ');
+    } else if (err.code === 11000) {
+      errorMessage = 'Email already exists';
+    }
+    
+    res.status(500).json({ 
+      success: false, 
+      error: errorMessage 
+    });
+  }
+});
+
+// Search users API endpoint
+app.get('/admin/manage-accounts/search', authenticatePage, ensureAdmin, async (req, res) => {
+  try {
+    const { query } = req.query;
+    
+    const users = await User.find({
+      $or: [
+        { name: { $regex: query, $options: 'i' } },
+        { email: { $regex: query, $options: 'i' } }
+      ]
+    }).limit(10).lean();
+    
+    res.json({ 
+      success: true, 
+      users 
+    });
+    
+  } catch (err) {
+    console.error('Search error:', err);
+    res.status(500).json({ 
+      success: false, 
+      error: 'Failed to search users' 
+    });
+  }
+});
+
+// =================================================================
+// PROTECTED PAGES ROUTES
+// =================================================================
+
 // Dashboard Page - Protected
 app.get('/dashboard', authenticatePage, async (req, res) => {
   try {
@@ -145,14 +447,11 @@ app.get('/dashboard', authenticatePage, async (req, res) => {
   }
 });
 
-// Login & register pages
-app.get('/login', (req, res) => res.render('login'));
-app.get('/register', (req, res) => res.render('register'));
-
-// Profile Page - Protected
+// Profile/Manage Account Page - Protected
 app.get('/profile', authenticatePage, async (req, res) => {
   try {
-    res.render('profile', { user: req.user });
+    // Redirect to account management page
+    res.redirect('/account/manage');
   } catch (error) {
     console.error('Profile page error:', error);
     res.redirect('/login');
@@ -254,37 +553,67 @@ app.get('/restaurants/:name', async (req, res) => {
 app.get('/about', (req, res) => res.render('about'));
 app.get('/contact', (req, res) => res.render('contact'));
 
-/**
- * Manage Accounts page:
- * - accessible to all authenticated users (not public)
- * - if admin: show all users
- * - if non-admin: show only their own account (so they can manage it)
- */
+// Public manage accounts redirect
 app.get('/manage-accounts', authenticatePage, async (req, res) => {
   try {
     if (req.user.role === 'admin') {
-      // Admin sees list of users (limit to 200 for safety)
-      const users = await User.find().select('-password').limit(200);
-      return res.render('manage-accounts', { user: req.user, users });
+      // Admin gets redirected to admin panel
+      return res.redirect('/admin/manage-accounts');
     } else {
-      // Non-admin sees only their own account to manage
-      return res.render('manage-accounts', { user: req.user, users: [req.user] });
+      // Regular users get their profile page
+      const user = await User.findById(req.user._id).lean();
+      res.render('profile', { 
+        user, 
+        message: req.flash('success'), 
+        error: req.flash('error') 
+      });
     }
   } catch (err) {
     console.error('Error loading manage accounts page:', err);
+    req.flash('error', 'Error loading account management page');
     res.redirect('/dashboard');
   }
 });
 
-// 404 handler (keep JSON for API style)
+// =================================================================
+// ERROR HANDLERS - SIMPLIFIED VERSION
+// =================================================================
+
+// 404 handler for all routes
 app.use((req, res) => {
-  res.status(404).json({ success: false, message: 'Route not found' });
+  // Check if it's an API request
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(404).json({ 
+      success: false, 
+      message: `API route '${req.originalUrl}' not found` 
+    });
+  }
+  
+  // For page requests, render a 404 page
+  res.status(404).render('404', { 
+    message: 'Page not found',
+    url: req.originalUrl
+  });
 });
 
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error('Server Error:', err.stack || err.message || err);
-  res.status(500).json({ success: false, message: 'Server Error' });
+  
+  // Check if it's an API request
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(500).json({ 
+      success: false, 
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
+  }
+  
+  // For page requests, render an error page
+  res.status(500).render('error', { 
+    message: 'Something went wrong!',
+    error: process.env.NODE_ENV === 'development' ? err : {}
+  });
 });
 
 /**
