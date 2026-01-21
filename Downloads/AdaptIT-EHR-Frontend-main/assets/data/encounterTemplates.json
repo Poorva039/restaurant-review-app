@@ -1,0 +1,52 @@
+[
+  {
+    "id": 1,
+    "name": "AdaptIT_Sample_1_Encounter_Template_Common_Cold",
+    "active": true
+  },
+  {
+    "id": 2,
+    "name": "AdaptIT_Sample_2_Encounter_Template_Influenza",
+    "active": true
+  },
+  {
+    "id": 3,
+    "name": "AdaptIT_Sample_3_Encounter_Template_COVID",
+    "active": true
+  },
+  {
+    "id": 4,
+    "name": "AdaptIT_Sample_4_Encounter_Template_Allergy_Reaction",
+    "active": true
+  },
+  {
+    "id": 5,
+    "name": "AdaptIT_Sample_5_Encounter_Template_Diabetes_Followup",
+    "active": true
+  },
+  {
+    "id": 6,
+    "name": "AdaptIT_Sample_6_Encounter_Template_Hypertension_Checkup",
+    "active": true
+  },
+  {
+    "id": 7,
+    "name": "AdaptIT_Sample_7_Encounter_Template_Child_Vaccination",
+    "active": true
+  },
+  {
+    "id": 8,
+    "name": "AdaptIT_Sample_8_Encounter_Template_Skin_Infection",
+    "active": true
+  },
+  {
+    "id": 9,
+    "name": "AdaptIT_Sample_9_Encounter_Template_2nd_Degree_Burn",
+    "active": true
+  },
+  {
+    "id": 10,
+    "name": "AdaptIT_Sample_10_Encounter_Template_Annual_Physical_Exam",
+    "active": true
+  }
+]

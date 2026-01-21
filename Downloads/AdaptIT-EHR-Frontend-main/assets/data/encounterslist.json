@@ -1,0 +1,42 @@
+[
+  {
+    "id": "1",
+    "doctorName": "AdaptIT_Sample_2_Doctor1",
+    "clinicName": "AdaptIT Sample Clinic 1",
+    "patientName": "AdaptIT_Sample_2_Patient1",
+    "date": "2024-01-24",
+    "status": "Active"
+  },
+  {
+    "id": "2",
+    "doctorName": "AdaptIT_Sample_2_Doctor2",
+    "clinicName": "AdaptIT Sample Clinic 2",
+    "patientName": "AdaptIT_Sample_2_Patient2",
+    "date": "2024-02-02",
+    "status": "Active"
+  },
+  {
+    "id": "3",
+    "doctorName": "AdaptIT_Sample_2_Doctor3",
+    "clinicName": "AdaptIT Sample Clinic 3",
+    "patientName": "AdaptIT_Sample_2_Patient3",
+    "date": "2024-02-11",
+    "status": "Active"
+  },
+  {
+    "id": "4",
+    "doctorName": "AdaptIT_Sample_2_Doctor4",
+    "clinicName": "AdaptIT Sample Clinic 1",
+    "patientName": "AdaptIT_Sample_2_Patient4",
+    "date": "2024-02-20",
+    "status": "Active"
+  },
+  {
+    "id": "5",
+    "doctorName": "AdaptIT_Sample_2_Doctor5",
+    "clinicName": "AdaptIT Sample Clinic 2",
+    "patientName": "AdaptIT_Sample_2_Patient5",
+    "date": "2024-02-29",
+    "status": "Inactive"
+  }
+]

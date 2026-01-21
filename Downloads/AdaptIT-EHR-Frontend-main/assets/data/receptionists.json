@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "clinic": "AdaptIT Sample Clinic 2",
+    "firstName": "Nina",
+    "lastName": "Sharma",
+    "email": "nina.sharma@example.com",
+    "phoneCode": "+1",
+    "phoneNumber": "4165550123",
+    "dob": "1992-03-15",
+    "gender": "Female",
+    "status": "Active",
+    "address": "123 Queen Street West, Unit 504",
+    "country": "Canada",
+    "city": "Toronto",
+    "postalCode": "M5H 2N2"
+  },
+  {
+    "id": 2,
+    "clinic": "AdaptIT Sample Clinic 2",
+    "firstName": "Daniel",
+    "lastName": "Lee",
+    "email": "daniel.lee@example.com",
+    "phoneCode": "+1",
+    "phoneNumber": "6475557845",
+    "dob": "1988-11-02",
+    "gender": "Male",
+    "status": "Active",
+    "address": "55 Bloor Street East, Suite 900",
+    "country": "Canada",
+    "city": "Toronto",
+    "postalCode": "M4W 1A9"
+  },
+  {
+    "id": 3,
+    "clinic": "AdaptIT Sample Clinic 1",
+    "firstName": "Fatima",
+    "lastName": "Khan",
+    "email": "fatima.khan@example.com",
+    "phoneCode": "+1",
+    "phoneNumber": "9055556677",
+    "dob": "1995-07-24",
+    "gender": "Female",
+    "status": "Inactive",
+    "address": "2100 Steeles Avenue West",
+    "country": "Canada",
+    "city": "Vaughan",
+    "postalCode": "L4K 2V1"
+  }
+]

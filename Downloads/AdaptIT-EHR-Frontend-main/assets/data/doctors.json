@@ -1,0 +1,218 @@
+[
+  {
+    "id": 1,
+    "name": "Dr. Aisha Rahman",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "aisha.rahman@adaptitclinic.com",
+    "mobile": "+1-416-555-0101",
+    "specialization": "Cardiology",
+    "active": true
+  },
+  {
+    "id": 2,
+    "name": "Dr. Mateo Silva",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "mateo.silva@adaptitclinic.com",
+    "mobile": "+1-416-555-0102",
+    "specialization": "Dermatology",
+    "active": true
+  },
+  {
+    "id": 3,
+    "name": "Dr. Emily Chen",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "emily.chen@adaptitclinic.com",
+    "mobile": "+1-416-555-0103",
+    "specialization": "Pediatrics",
+    "active": false
+  },
+  {
+    "id": 4,
+    "name": "Dr. Omar Khan",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "omar.khan@adaptitclinic.com",
+    "mobile": "+1-416-555-0104",
+    "specialization": "Endocrinology",
+    "active": true
+  },
+  {
+    "id": 5,
+    "name": "Dr. Sophia Patel",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "sophia.patel@adaptitclinic.com",
+    "mobile": "+1-416-555-0105",
+    "specialization": "Neurology",
+    "active": true
+  },
+  {
+    "id": 6,
+    "name": "Dr. Lucas Brown",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "lucas.brown@adaptitclinic.com",
+    "mobile": "+1-416-555-0106",
+    "specialization": "Orthopedics",
+    "active": false
+  },
+  {
+    "id": 7,
+    "name": "Dr. Priya Shah",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "priya.shah@adaptitclinic.com",
+    "mobile": "+1-416-555-0107",
+    "specialization": "Ophthalmology",
+    "active": true
+  },
+  {
+    "id": 8,
+    "name": "Dr. Daniel Li",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "daniel.li@adaptitclinic.com",
+    "mobile": "+1-416-555-0108",
+    "specialization": "Psychiatry",
+    "active": true
+  },
+  {
+    "id": 9,
+    "name": "Dr. Hannah Williams",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "hannah.williams@adaptitclinic.com",
+    "mobile": "+1-416-555-0109",
+    "specialization": "General Medicine",
+    "active": true
+  },
+  {
+    "id": 10,
+    "name": "Dr. Karim Nasser",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "karim.nasser@adaptitclinic.com",
+    "mobile": "+1-416-555-0110",
+    "specialization": "Gastroenterology",
+    "active": false
+  },
+  {
+    "id": 11,
+    "name": "Dr. Olivia Martin",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "olivia.martin@adaptitclinic.com",
+    "mobile": "+1-416-555-0111",
+    "specialization": "Oncology",
+    "active": true
+  },
+  {
+    "id": 12,
+    "name": "Dr. Ethan Davis",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "ethan.davis@adaptitclinic.com",
+    "mobile": "+1-416-555-0112",
+    "specialization": "Pulmonology",
+    "active": true
+  },
+  {
+    "id": 13,
+    "name": "Dr. Zara Ahmed",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "zara.ahmed@adaptitclinic.com",
+    "mobile": "+1-416-555-0113",
+    "specialization": "Nephrology",
+    "active": true
+  },
+  {
+    "id": 14,
+    "name": "Dr. William Scott",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "william.scott@adaptitclinic.com",
+    "mobile": "+1-416-555-0114",
+    "specialization": "Rheumatology",
+    "active": false
+  },
+  {
+    "id": 15,
+    "name": "Dr. Mia Johnson",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "mia.johnson@adaptitclinic.com",
+    "mobile": "+1-416-555-0115",
+    "specialization": "ENT",
+    "active": true
+  },
+  {
+    "id": 16,
+    "name": "Dr. Arjun Mehta",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "arjun.mehta@adaptitclinic.com",
+    "mobile": "+1-416-555-0116",
+    "specialization": "Urology",
+    "active": true
+  },
+  {
+    "id": 17,
+    "name": "Dr. Chloe Nguyen",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "chloe.nguyen@adaptitclinic.com",
+    "mobile": "+1-416-555-0117",
+    "specialization": "Hematology",
+    "active": true
+  },
+  {
+    "id": 18,
+    "name": "Dr. Noah Thompson",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "noah.thompson@adaptitclinic.com",
+    "mobile": "+1-416-555-0118",
+    "specialization": "Allergy & Immunology",
+    "active": false
+  },
+  {
+    "id": 19,
+    "name": "Dr. Layla Hernandez",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "layla.hernandez@adaptitclinic.com",
+    "mobile": "+1-416-555-0119",
+    "specialization": "Family Medicine",
+    "active": true
+  },
+  {
+    "id": 20,
+    "name": "Dr. Jacob Wilson",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "jacob.wilson@adaptitclinic.com",
+    "mobile": "+1-416-555-0120",
+    "specialization": "Sports Medicine",
+    "active": true
+  },
+  {
+    "id": 21,
+    "name": "Dr. Sanjana Iyer",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "sanjana.iyer@adaptitclinic.com",
+    "mobile": "+1-416-555-0121",
+    "specialization": "Obstetrics & Gynecology",
+    "active": true
+  },
+  {
+    "id": 22,
+    "name": "Dr. Gabriel Rossi",
+    "clinic": "AdaptIT Sample Clinic 1",
+    "email": "gabriel.rossi@adaptitclinic.com",
+    "mobile": "+1-416-555-0122",
+    "specialization": "Infectious Disease",
+    "active": false
+  },
+  {
+    "id": 23,
+    "name": "Dr. Noor Al-Masri",
+    "clinic": "AdaptIT Sample Clinic 2",
+    "email": "noor.almasri@adaptitclinic.com",
+    "mobile": "+1-416-555-0123",
+    "specialization": "Geriatrics",
+    "active": true
+  },
+  {
+    "id": 24,
+    "name": "Dr. Felix Müller",
+    "clinic": "AdaptIT Sample Clinic 3",
+    "email": "felix.muller@adaptitclinic.com",
+    "mobile": "+1-416-555-0124",
+    "specialization": "Plastic Surgery",
+    "active": true
+  }
+]
